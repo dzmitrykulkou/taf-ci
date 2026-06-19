@@ -1,34 +1,26 @@
 pipeline {
-    agent {
-        docker {
-            // Используем официальный образ Gradle с Java 21
-            image 'gradle:8.6.0-jdk21-alpine'
-            // Кэшируем зависимости Gradle на хосте
-            args '-v /tmp/jenkins/.gradle:/home/gradle/.gradle'
-        }
-    }
+    agent none
 
     stages {
-        stage('Checkout') {
-            steps {
-                echo 'Получение кода из Git...'
-            }
-        }
-
         stage('Run Auto-tests') {
+            agent {
+                docker {
+                    // Используем официальный образ Gradle 9 с поддержкой Java 21 и ARM64
+                    image 'gradle:9.0.0-jdk21'
+                    args '-v /tmp/jenkins/.gradle:/home/gradle/.gradle'
+                }
+            }
             steps {
-                echo 'Запуск автотестов на Java 21...'
-                // Даем права на исполнение градл-врапперу и запускаем тесты
+                echo 'Запуск автотестов на Java 21 и Gradle 9...'
                 sh 'chmod +x ./gradlew'
                 sh './gradlew test --continue'
             }
-        }
-    }
-
-    post {
-        always {
-            echo 'Сбор результатов тестирования...'
-            junit '**/build/test-results/test/*.xml'
+            post {
+                always {
+                    echo 'Сбор результатов тестирования...'
+                    junit '**/build/test-results/test/*.xml'
+                }
+            }
         }
     }
 }
